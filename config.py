@@ -21,9 +21,12 @@ def env_float(name, default):
 class Config:
     SECRET_KEY = os.getenv("FLASK_SECRET_KEY", "local-development-key-change-me")
 
+    # Vercel's filesystem is read-only except /tmp, and /tmp is wiped
+    # between cold starts, so data there is temporary.
     DATABASE_PATH = os.getenv(
         "DATABASE_PATH",
-        str(BASE_DIR / "database" / "chatbot.db")
+        "/tmp/chatbot.db" if os.getenv("VERCEL")
+        else str(BASE_DIR / "database" / "chatbot.db")
     )
 
     GEMINI_API_KEY = (
