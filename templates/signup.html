@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign up</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+<body>
+    <div>
+        <h1>Create your account</h1>
+        <p>Please note that phone verification is required for signup.
+            Your number will only be used to
+            verify your identity for security purposes.</p>
+
+            <div>
+                <input type="gmail" placeholder="Email address" >
+            </div>
+            <div>
+                <input type="text" placeholder="Continue">
+            </div>
+            
+            <div>
+                <p>Already have an account? Log in </p>
+                <hr><hr>
+                <p>OR</p>
+            </div>
+
+            <div>
+                <input type="text" placeholder="Continue with Google">
+            </div>
+
+            <div>
+                <input type="text" placeholder="Continue with Microsoft Account">
+            </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+</body>
+</html>

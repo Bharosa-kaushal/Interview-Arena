@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <title>Me Talk - Interview Arena</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+</head>
+<body class="home-page">
+    <a class="skip-link" href="#messageinput">Skip to the answer box</a>
+
+    <div class="app">
+        <aside class="Nav-bar" id="sidebar" aria-label="Conversations">
+            <div class="sidebar-top">
+                <h1 class="brand"><span class="brand-mark" aria-hidden="true">&#9670;</span>Me Talk</h1>
+                <button type="button" class="icon-btn" data-theme-toggle>Light</button>
+            </div>
+
+            <button id="new-chat" type="button" class="btn btn-primary btn-block">+ New Chat</button>
+
+            <div class="search-box">
+                <label for="chat-search" class="sr-only">Search conversations</label>
+                <input id="chat-search" type="search" placeholder="Search conversations" autocomplete="off">
+            </div>
+
+            <nav class="chat-sections" aria-label="Saved conversations">
+                <section id="pinned-section" hidden>
+                    <h3>Pinned</h3>
+                    <div id="pinned-chats" class="chat-list"></div>
+                </section>
+
+                <section>
+                    <h3>Recent Chats</h3>
+                    <div id="recent-chats" class="chat-list"></div>
+                </section>
+
+                <details id="archived-section">
+                    <summary>Archived Chats <span id="archived-count"></span></summary>
+                    <div id="archived-chats" class="chat-list"></div>
+                </details>
+            </nav>
+        </aside>
+
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+        <main class="workspace">
+            <header class="interview-info">
+                <div class="heading">
+                    <button type="button" class="icon-btn" id="menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Open conversations">&#9776;</button>
+                    <div>
+                        <h2>Interview Arena</h2>
+                        <p>Your personal AI interview assistant</p>
+                    </div>
+                </div>
+                <div class="interview-details">
+                    <span>Company: <strong id="info-company">{{ company }}</strong></span>
+                    <span>Role: <strong id="info-role">{{ role }}</strong></span>
+                    <span>Round: <strong id="info-round">{{ interview_round }}</strong></span>
+                </div>
+            </header>
+
+            <details class="usage-guide" id="usage-guide" open>
+                <summary>How to use Interview Arena</summary>
+                <ol>
+                    <li>Read the interviewer's question carefully.</li>
+                    <li>Type your answer in the box below.</li>
+                    <li>Press Enter to send. Press Shift+Enter for a new line.</li>
+                    <li>Read the feedback, then answer the next question.</li>
+                    <li>Type "end interview" to receive your evaluation.</li>
+                </ol>
+                <p>Answer naturally, just like a real interview.</p>
+            </details>
+
+            <section class="Main-div">
+                <div class="chat-toolbar">
+                    <h3 id="chat-title">Interview Conversation</h3>
+                    <button id="copy-chat-btn" type="button" class="icon-btn" title="Copy entire conversation">Copy Chat</button>
+                </div>
+
+                <div id="chatbox" role="log" aria-label="Interview conversation"></div>
+
+                <div class="chat-input-area">
+                    <label for="messageinput" class="sr-only">Your answer</label>
+                    <textarea id="messageinput" rows="1" placeholder="Type your answer here..." maxlength="12000"></textarea>
+                    <button id="stop-btn" class="stop-btn" type="button" hidden>Stop</button>
+                    <button id="send-btn" class="send-btn" type="button">Send</button>
+                </div>
+                <p class="composer-hint">Enter to send &middot; Shift+Enter for a new line</p>
+            </section>
+        </main>
+    </div>
+
+    <!-- three-dot menu (one shared menu, moved next to the clicked button) -->
+    <div id="chat-menu" class="chat-dropdown" role="menu" hidden>
+        <button type="button" role="menuitem" data-action="share">Share</button>
+        <button type="button" role="menuitem" data-action="rename">Rename</button>
+        <button type="button" role="menuitem" data-action="pin" id="menu-pin">Pin</button>
+        <button type="button" role="menuitem" data-action="archive" id="menu-archive">Archive</button>
+        <button type="button" role="menuitem" data-action="delete" class="danger">Delete</button>
+    </div>
+
+    <dialog id="rename-dialog" aria-labelledby="rename-heading">
+        <form id="rename-form">
+            <h2 id="rename-heading">Rename conversation</h2>
+            <label for="rename-input">Title</label>
+            <input id="rename-input" type="text" maxlength="80" autocomplete="off">
+            <p class="dialog-error" id="rename-error" role="alert" hidden></p>
+            <div class="dialog-actions">
+                <button type="button" class="btn" data-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="rename-save">Save</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="share-dialog" aria-labelledby="share-heading">
+        <h2 id="share-heading">Share conversation</h2>
+
+        <div id="share-off">
+            <p>This conversation is private. A link lets anyone who has it read the whole conversation (read-only). You can stop sharing at any time.</p>
+            <label class="check">
+                <input type="checkbox" id="share-confirm">
+                <span>I understand that anyone with the link can read this conversation.</span>
+            </label>
+            <div class="dialog-actions">
+                <button type="button" class="btn" data-close>Cancel</button>
+                <button type="button" class="btn btn-primary" id="share-create" disabled>Create link</button>
+            </div>
+        </div>
+
+        <div id="share-on" hidden>
+            <p class="status-ok">Link sharing is on.</p>
+            <label for="share-url">Link</label>
+            <div class="share-row">
+                <input id="share-url" type="text" readonly>
+                <button type="button" class="btn" id="share-copy">Copy</button>
+            </div>
+            <p>The link opens on this computer. To use it from other devices, the app must run on a server they can reach.</p>
+            <div class="dialog-actions">
+                <button type="button" class="btn" data-close>Close</button>
+                <button type="button" class="btn btn-danger" id="share-revoke">Stop sharing</button>
+            </div>
+        </div>
+
+        <p class="dialog-error" id="share-error" role="alert" hidden></p>
+    </dialog>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-heading">
+        <h2 id="delete-heading">Delete this conversation?</h2>
+        <p id="delete-text"></p>
+        <p>This permanently deletes the conversation and all its messages. It cannot be undone. To keep it, archive it instead.</p>
+        <p class="dialog-error" id="delete-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+            <button type="button" class="btn" data-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="delete-confirm">Delete</button>
+        </div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+    <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
+
+    <div id="interview-data" data-company="{{ company }}" data-role="{{ role }}" data-round="{{ interview_round }}"></div>
+    <script defer src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+
+    <title>{{ chat.title }} - Shared Interview</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}"
+    >
+
+    <script src="{{ url_for('static', filename='js/Theme.js') }}"></script>
+
+    <script
+        defer
+        src="https://cdn.jsdelivr.net/npm/marked/marked.min.js">
+    </script>
+
+    <script
+        defer
+        src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js">
+    </script>
+</head>
+
+<body class="share-page">
+
+    <main class="share-wrap">
+
+        <!-- Header -->
+        <header class="interview-info">
+
+            <div>
+                <h2>{{ chat.title }}</h2>
+                <p>Shared interview practice (read-only)</p>
+            </div>
+
+            <div class="interview-details">
+
+                <span>
+                    Company:
+                    <strong>{{ chat.company }}</strong>
+                </span>
+
+                <span>
+                    Role:
+                    <strong>{{ chat.role }}</strong>
+                </span>
+
+                <span>
+                    Round:
+                    <strong>{{ chat.interview_round }}</strong>
+                </span>
+
+                <button
+                    type="button"
+                    class="icon-btn"
+                    data-theme-toggle
+                    aria-label="Toggle theme"
+                >
+                    Light
+                </button>
+
+            </div>
+
+        </header>
+
+        <!-- Messages -->
+        <section
+            id="share-messages"
+            class="share-messages"
+            aria-label="Shared interview conversation"
+        ></section>
+
+        <!-- Footer -->
+        <p class="share-note">
+            The owner can stop sharing this conversation at any time.
+        </p>
+
+    </main>
+
+    <!--
+        Flask JSON data is kept separate from JavaScript.
+        This avoids JavaScript syntax errors in VS Code.
+    -->
+    <script id="shared-messages-data" type="application/json">{{ messages | tojson }}</script>
+
+    <!-- Message Rendering -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const messageBox = document.getElementById("share-messages");
+            const dataElement = document.getElementById("shared-messages-data");
+
+            if (!messageBox || !dataElement) {
+                console.error("Shared chat elements not found.");
+                return;
+            }
+
+            let messages = [];
+
+            // Read messages safely.
+            try {
+                messages = JSON.parse(dataElement.textContent || "[]");
+            } catch (error) {
+                console.error("Unable to read shared messages:", error);
+
+                messageBox.textContent =
+                    "Unable to load this conversation.";
+
+                return;
+            }
+
+            // Check message data.
+            if (!Array.isArray(messages) || messages.length === 0) {
+
+                const emptyMessage = document.createElement("p");
+
+                emptyMessage.className = "share-note";
+                emptyMessage.textContent =
+                    "No messages available in this conversation.";
+
+                messageBox.appendChild(emptyMessage);
+
+                return;
+            }
+
+            // Display messages.
+            messages.forEach(function (item) {
+
+                if (!item || typeof item !== "object") {
+                    return;
+                }
+
+                const messageWrapper = document.createElement("div");
+                const messageLabel = document.createElement("div");
+                const messageContent = document.createElement("div");
+
+                const isUser = item.role === "user";
+                const content = String(item.content || "");
+
+                // Message wrapper.
+                messageWrapper.className =
+                    "message " +
+                    (isUser ? "user-message" : "bot-message");
+
+                // Message label.
+                messageLabel.className = "message-label";
+
+                messageLabel.textContent = isUser
+                    ? "Candidate"
+                    : "AI Interviewer";
+
+                // Message content.
+                messageContent.className = "message-content";
+
+                // Render AI Markdown safely.
+                if (
+                    !isUser &&
+                    window.marked &&
+                    window.DOMPurify
+                ) {
+
+                    try {
+
+                        const html = window.marked.parse(content, {
+                            breaks: true
+                        });
+
+                        messageContent.innerHTML =
+                            window.DOMPurify.sanitize(html);
+
+                    } catch (error) {
+
+                        console.error("Markdown error:", error);
+
+                        messageContent.textContent = content;
+                        messageContent.classList.add("plain");
+                    }
+
+                } else {
+
+                    // Plain text fallback.
+                    messageContent.textContent = content;
+                    messageContent.classList.add("plain");
+                }
+
+                messageWrapper.appendChild(messageLabel);
+                messageWrapper.appendChild(messageContent);
+
+                messageBox.appendChild(messageWrapper);
+
+            });
+
+        });
+    </script>
+
+</body>
+</html>
